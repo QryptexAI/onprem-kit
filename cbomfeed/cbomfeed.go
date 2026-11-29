@@ -149,9 +149,28 @@ func (c *Client) Push(ctx context.Context, credential string, doc []byte) error 
 	return c.PushWithOffer(ctx, credential, doc, nil)
 }
 
+// PushResult is what CAMP says back to an accepted push.
+type PushResult struct {
+	// LinkedAssets is, per QryptoScan target name, the assets an Org Admin in
+	// CAMP linked to it (code-to-asset links): host names, or addresses when an
+	// asset has none. Empty from a CAMP that predates links, or when none are.
+	LinkedAssets map[string][]string `json:"linkedAssets,omitempty"`
+}
+
+// PushRead is Push, keeping CAMP's answer.
+func (c *Client) PushRead(ctx context.Context, credential string, doc []byte) (PushResult, error) {
+	var out PushResult
+	err := c.push(ctx, credential, doc, nil, &out)
+	return out, err
+}
+
 // PushWithOffer is Push carrying a re-issue offer (PKI only). An offer whose URL
 // is not https is not sent: the credential never travels unencrypted.
 func (c *Client) PushWithOffer(ctx context.Context, credential string, doc []byte, offer *ReissueOffer) error {
+	return c.push(ctx, credential, doc, offer, nil)
+}
+
+func (c *Client) push(ctx context.Context, credential string, doc []byte, offer *ReissueOffer, out any) error {
 	var extra http.Header
 	if offer != nil && offer.Credential != "" && strings.HasPrefix(offer.URL, "https://") {
 		extra = http.Header{}
@@ -164,7 +183,7 @@ func (c *Client) PushWithOffer(ctx context.Context, credential string, doc []byt
 	}
 	var last error
 	for attempt := 1; attempt <= 3; attempt++ {
-		last = c.do(ctx, "/api/v1/cbom/feeds/push", credential, "application/vnd.cyclonedx+json", doc, nil, extra)
+		last = c.do(ctx, "/api/v1/cbom/feeds/push", credential, "application/vnd.cyclonedx+json", doc, out, extra)
 		var refused *Error
 		if last == nil || (errors.As(last, &refused) && refused.Status < 500) {
 			return last
