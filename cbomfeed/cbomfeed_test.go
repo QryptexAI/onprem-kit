@@ -150,3 +150,20 @@ func TestPushCarriesTheReissueOffer(t *testing.T) {
 		t.Fatalf("plain push carried %q (%d calls)", cred, seen.Load())
 	}
 }
+
+// CAMP's answer to a push carries the assets linked to each target; PushRead
+// keeps it, and an answer without it reads as none.
+func TestPushReadKeepsLinkedAssets(t *testing.T) {
+	answer := `{"accepted":true,"linkedAssets":{"api":["api.example.com","10.0.0.9"]}}`
+	c, _ := camp(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, answer)
+	})
+	res, err := c.PushRead(context.Background(), "cred", []byte(`{}`))
+	if err != nil || len(res.LinkedAssets["api"]) != 2 || res.LinkedAssets["api"][0] != "api.example.com" {
+		t.Fatalf("PushRead = %+v %v", res, err)
+	}
+	answer = `{"accepted":true}`
+	if res, err := c.PushRead(context.Background(), "cred", []byte(`{}`)); err != nil || len(res.LinkedAssets) != 0 {
+		t.Fatalf("an older CAMP's answer = %+v %v", res, err)
+	}
+}
