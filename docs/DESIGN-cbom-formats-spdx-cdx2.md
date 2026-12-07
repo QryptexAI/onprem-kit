@@ -1,0 +1,106 @@
+# CBOM formats: SPDX 3.0 and CycloneDX 2.0
+
+**Status:** DESIGN, 2026-12-07. Not built. Roadmap **Q1 2027**, all three products
+(Satish, 2026-12-07: "SPDX as a roadmap item, the design doc for Q1 2027, and
+CycloneDX 2.0 as a Q1 item").
+
+## Today (verified 2026-12-07)
+
+- **One format everywhere: CycloneDX 1.6.**
+  - The shared types are in `pqc/cbom.go` (`BOM`, `Component`, `CryptoProperties`). There is no CycloneDX library.
+  - Each product validates its output against the official schema in its tests (`cdxschema`, which embeds
+    `bom-1.6.schema.json`).
+- **Who writes a CBOM:**
+  - PKI: `internal/cbom`, `GET /api/v1/cbom`.
+  - QryptoScan: `internal/cbom`, `GET /api/v1/cbom`.
+  - CAMP writes the estate CBOM (`GET /api/v1/cbom`), merging feeds from the other two (`cbom/feed.go`, `merge.go`) and
+    air-gap bundles.
+- **Who reads one:**
+  - CAMP reads feeds and bundles.
+  - CAMP vendor attestations: `ParseVendorDocument` refuses `bomFormat: "SPDX"`.
+  - QryptoScan reads CycloneDX SBOMs found in a repository (`bom.json`, `*.cdx.json`) to find crypto libraries.
+    It does not read SPDX, on purpose (`scan-worker/internal/deps/sbom.go`).
+
+## The standards (checked 2026-12-07)
+
+- **SPDX 3.0.1 has no way to describe cryptography.**
+  - Its profiles are Core, Software, Security, Licensing, Dataset, AI, Build, Lite and Extension. None has a class
+    or property for an algorithm, a key, a certificate or a protocol. Security covers vulnerabilities and VEX.
+  - Extension has `CdxPropertiesExtension`, a list of CycloneDX-style name/value properties that can hang on any
+    element.
+  - Serialisation is JSON-LD with `@context` `https://spdx.org/rdf/3.0.1/spdx-context.jsonld`. A document holds at
+    most one `SpdxDocument`, and is validated against `spdx-json-schema.json` plus the OWL/SHACL model.
+- **SPDX 3.1** is at RC1. It adds Hardware, Service, SupplyChain, Operations and FunctionalSafety profiles. Its
+  index shows no cryptography profile (not every class page was read).
+- **CycloneDX 2.0 is announced, not released.** It is expected around the end of 2026, with Ecma ratification after.
+  The latest release is 1.7.x. Its crypto work is about PQC migration tracking per asset. The final schema is not
+  out, so nothing here can be built against it yet.
+
+## Design
+
+### 1. CycloneDX stays the CBOM. SPDX is an export, labelled lossy.
+
+An SPDX "CBOM" can only carry the cryptography as untyped properties that no SPDX
+tool understands. So it is offered as an **export for customers whose compliance
+pipeline accepts only SPDX**, never as the format CAMP merges from.
+
+| CBOM content | SPDX 3.0.1 | |
+|---|---|---|
+| Crypto library (has a purl) | `software_Package` with `software_packageUrl` | Lossless |
+| Certificate | `software_File` (`software_fileKind` file), SHA-256 fingerprint in `verifiedUsing` | Subject, issuer and validity go to properties |
+| Algorithm, key, protocol, cipher suite | No class. Each becomes a `CdxPropertiesExtension` on the element that uses it (`cdx:crypto:primitive`, `…:parameterSetIdentifier`, `…:nistQuantumSecurityLevel`) | **Lossy** |
+| Where it was seen (occurrences, endpoint, file and line) | `Relationship` (`contains`, `usesTool` …) between elements; file and line as properties | Partly |
+| Readiness / policy verdicts | Properties | Lossy |
+
+- Every SPDX export says so in `SpdxDocument.comment`, and the download button says **SPDX 3.0 (lossy)**, with a
+  sentence on what is lost.
+- Written by one shared writer in onprem-kit (`spdx/` next to `pqc/`), from the same `pqc.BOM` the CycloneDX output
+  comes from, so the three products cannot drift. The tests validate it against the SPDX 3.0.1 JSON schema, as
+  `cdxschema` does today.
+- API: `GET /api/v1/cbom?format=spdx3` in all three; the default stays CycloneDX.
+
+### 2. QryptoScan reads SPDX SBOMs
+
+This is the part with the most value. Many teams' SBOMs are SPDX: GitHub's dependency-graph export is SPDX 2.3
+JSON. QryptoScan finds crypto libraries in an SBOM the way it already does for CycloneDX:
+
+- **Files:** `*.spdx.json` and `*.spdx3.json`, recognised by content (`spdxVersion` for 2.3, an SPDX `@context`
+  for 3.x), not by name alone.
+- **Packages:**
+  - 2.3: `externalRefs` of type `purl`.
+  - 3.x: `software_packageUrl`.
+  - As today, a package with no purl is skipped.
+- **Direct versus transitive:**
+  - 2.3: `DEPENDS_ON` relationships from the document's described package.
+  - 3.x: `dependsOn` relationships.
+  - A direct dependency becomes a finding and a transitive one becomes inventory, as for CycloneDX.
+
+### 3. CycloneDX 1.7 now, 2.0 when ratified
+
+- **1.7:** bump `pqc` and `cdxschema` to 1.7. The products emit 1.7.
+- **CAMP keeps reading 1.6.** An estate mixes install versions, and air-gap bundles from older installs stay 1.6
+  for a while.
+- **2.0:** sized and built once the schema is final. It is the same move as 1.7: kit types, schema, emitters, then
+  CAMP reading 1.6, 1.7 and 2.0. Its migration-tracking fields map to CAMP's migration plan, the natural source of
+  "owner, target date, status".
+- One version is emitted at a time, so there is no per-request choice of CycloneDX version.
+
+## Phases (Q1 2027)
+
+| Phase | What | Where | Size |
+|---|---|---|---|
+| S0 | Read the SPDX 3.0.1 class pages used above and confirm the mapping; settle property names | kit | ½ d |
+| S1 | `spdx` writer from `pqc.BOM`, schema-validated in tests | onprem-kit | 1½ d |
+| S2 | `?format=spdx3` plus a download choice in PKI, CAMP and QryptoScan; guides | all three | 1 d |
+| S3 | QryptoScan reads SPDX 2.3 and 3.x SBOMs (purls, direct versus transitive) | QryptoScan | 1½ d |
+| C1 | CycloneDX 1.7 in the kit; emitters on 1.7; CAMP accepts 1.6 and 1.7 | all | 1 d |
+| C2 | CycloneDX 2.0, after ratification | all | sized then |
+
+## Questions for Satish
+
+1. SPDX is an **export only**, labelled lossy; CycloneDX stays the format CAMP merges. Recommended: yes.
+2. QryptoScan reads **both SPDX 2.3 and 3.x** SBOMs (GitHub exports 2.3). Recommended: yes.
+3. CAMP does not accept SPDX uploads or attestations in Q1. Recommended: yes. Revisit if a customer's vendors send
+   only SPDX.
+4. Move to **CycloneDX 1.7 now** rather than wait for 2.0. Recommended: yes. 2.0 is not final, and 1.7 is the
+   step it will build on.
