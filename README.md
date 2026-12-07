@@ -45,6 +45,11 @@ arrangement already used for PKI's `pkg/auth` and `pkg/nodelock`.
   by the isolated install (ML-DSA-65) and encrypted to the central CAMP (HPKE,
   ML-KEM-768 + X25519), with the enrolment files both ways and replay refusal.
   Needs Go 1.27 (`crypto/mldsa`, `crypto/hpke`).
+- **`packseal`** — seals files (CAMP's signed packs) so only one installation
+  opens them: encrypted to the public key of its service TLS certificate (HPKE
+  DHKEM P-256/384/521, or RSA-OAEP ≥ 2048 wrapping AES-256-GCM), opened with its
+  TLS private key or the one before it. Encrypts only; the files inside stay
+  signed and must still be verified. Ed25519 and ML-DSA keys cannot receive.
 - **`pqcreport`** — the CBOM PDF report all three products render.
 - **`cdxsign`** — signs and verifies a CycloneDX document with an enveloped JSF
   signature over its RFC 8785 canonical form, carrying the signer's certificate
