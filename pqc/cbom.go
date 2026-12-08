@@ -29,6 +29,8 @@ type BOM struct {
 	// omitempty: the schema wants an array or nothing, and a document with no
 	// components marshalled a nil slice as null.
 	Components []Component `json:"components,omitempty"`
+	// Vulnerabilities are known CVEs in the components above (vuln.go).
+	Vulnerabilities []Vulnerability `json:"vulnerabilities,omitempty"`
 }
 
 // NewBOM returns an empty document with the format fields set, so no caller has
@@ -65,9 +67,11 @@ type Property struct {
 
 // Component is one cryptographic asset. BOMRef is its identity — see ref.go.
 type Component struct {
-	Type        string            `json:"type"`
-	BOMRef      string            `json:"bom-ref"`
-	Name        string            `json:"name"`
+	Type   string `json:"type"`
+	BOMRef string `json:"bom-ref"`
+	Name   string `json:"name"`
+	// Version is a library component's version; crypto assets have none.
+	Version     string            `json:"version,omitempty"`
 	CryptoProps *CryptoProperties `json:"cryptoProperties,omitempty"`
 	Evidence    *Evidence         `json:"evidence,omitempty"`
 	Properties  []Property        `json:"properties,omitempty"`
