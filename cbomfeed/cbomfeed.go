@@ -155,7 +155,24 @@ type PushResult struct {
 	// CAMP linked to it (code-to-asset links): host names, or addresses when an
 	// asset has none. Empty from a CAMP that predates links, or when none are.
 	LinkedAssets map[string][]string `json:"linkedAssets,omitempty"`
+	// RunningImages is the container images CAMP sees running (in a container
+	// on a host, or in a pod) that this source has not read, most widely run
+	// first, at most 100. QryptoScan offers them to be watched. Empty from a
+	// CAMP that predates it.
+	RunningImages []RunningImage `json:"runningImages,omitempty"`
 }
+
+// RunningImage is one image CAMP sees running.
+type RunningImage struct {
+	Reference string `json:"reference"`        // registry/repository:tag, normalised
+	Digest    string `json:"digest,omitempty"` // what runs, when CAMP knows
+	Assets    int    `json:"assets"`           // how many hosts and pods run it
+}
+
+// ImageProperty names the CBOM metadata property that tells CAMP which image a
+// QryptoScan target was read from: "target|reference|digest,digest,...", every
+// digest that names the image (the tag's, the platform manifest's, the config's).
+const ImageProperty = "qryptex:image"
 
 // PushRead is Push, keeping CAMP's answer.
 func (c *Client) PushRead(ctx context.Context, credential string, doc []byte) (PushResult, error) {
