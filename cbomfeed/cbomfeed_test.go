@@ -154,7 +154,8 @@ func TestPushCarriesTheReissueOffer(t *testing.T) {
 // CAMP's answer to a push carries the assets linked to each target; PushRead
 // keeps it, and an answer without it reads as none.
 func TestPushReadKeepsLinkedAssets(t *testing.T) {
-	answer := `{"accepted":true,"linkedAssets":{"api":["api.example.com","10.0.0.9"]}}`
+	answer := `{"accepted":true,"linkedAssets":{"api":["api.example.com","10.0.0.9"]},
+		"runningImages":[{"reference":"docker.io/library/redis:7","digest":"sha256:r7","assets":3}]}`
 	c, _ := camp(t, func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, answer)
 	})
@@ -162,8 +163,11 @@ func TestPushReadKeepsLinkedAssets(t *testing.T) {
 	if err != nil || len(res.LinkedAssets["api"]) != 2 || res.LinkedAssets["api"][0] != "api.example.com" {
 		t.Fatalf("PushRead = %+v %v", res, err)
 	}
+	if len(res.RunningImages) != 1 || res.RunningImages[0] != (RunningImage{"docker.io/library/redis:7", "sha256:r7", 3}) {
+		t.Fatalf("running images = %+v", res.RunningImages)
+	}
 	answer = `{"accepted":true}`
-	if res, err := c.PushRead(context.Background(), "cred", []byte(`{}`)); err != nil || len(res.LinkedAssets) != 0 {
+	if res, err := c.PushRead(context.Background(), "cred", []byte(`{}`)); err != nil || len(res.LinkedAssets) != 0 || len(res.RunningImages) != 0 {
 		t.Fatalf("an older CAMP's answer = %+v %v", res, err)
 	}
 }
