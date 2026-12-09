@@ -141,3 +141,23 @@ JSON. QryptoScan finds crypto libraries in an SBOM the way it already does for C
   (documentDescribes/DESCRIBES, purl externalRefs, DEPENDS_ON/DEPENDENCY_OF) and 3.x (software_Sbom
   rootElement, software_packageUrl or a packageUrl externalIdentifier, dependsOn). One graph for all
   three formats.
+
+### S2 + C1 in the products (2026-12-10)
+
+- **QryptoScan** (release/v0.9.59, 3f48b08): `GET /api/v1/cbom?format=spdx3`;
+  Readiness has **SPDX 3.0 (lossy)** beside Download CBOM. The CBOM is 1.7. Every CBOM
+  the unit tests build is validated as CycloneDX and, exported, as SPDX 3.0.1.
+- **CAMP** (release/v0.10.10, 6613aef): the same on `GET /api/v1/cbom` and
+  Compliance. Feed intake takes specVersion **1.6 or 1.7**, so installs not yet
+  upgraded keep reporting; other versions and SPDX are still refused (live test).
+  The central CBOM is 1.7.
+- **PKI**: not yet. It takes the kit as a published module (v0.9.2), so it needs a kit
+  release with `spdx` first. Until then PKI writes 1.6, which CAMP accepts.
+- `cdxschema.SchemaTag` kept (newest tag, "1.7.2"): PKI's and CAMP's gates log it.
+
+### CycloneDX 2.0 re-checked (2026-12-10)
+
+No beta or pre-release: the specification repository's newest release and tag is
+1.7.2 (2026-09-17). 2.0 exists only as the `2.0-dev` working branch, with draft
+schemas under `schema/2.0/`, last changed 2026-12-09. Nothing to move to yet; check
+again when a 2.0 tag or pre-release appears.
