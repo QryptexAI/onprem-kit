@@ -34,6 +34,10 @@ import (
 // by spec version.
 var SchemaTags = map[string]string{"1.6": "1.6.1", "1.7": "1.7.2"}
 
+// SchemaTag is the tag of the newest embedded schema: the version the kit writes.
+// Kept for callers that report one version.
+const SchemaTag = "1.7.2"
+
 //go:embed schema/1.6/*.json schema/1.7/*.json
 var files embed.FS
 
