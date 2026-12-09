@@ -104,3 +104,40 @@ JSON. QryptoScan finds crypto libraries in an SBOM the way it already does for C
    only SPDX.
 4. Move to **CycloneDX 1.7 now** rather than wait for 2.0. Recommended: yes. 2.0 is not final, and 1.7 is the
    step it will build on.
+
+## Decided (Satish, 2026-12-10): yes to all four recommendations
+
+## As built
+
+### S0 + S1: the SPDX writer (2026-12-10)
+
+- `spdx.Write(pqc.BOM, Options)` in onprem-kit; `spdxschema.Validate` (tests only) with the official
+  3.0.1 JSON Schema, unmodified. Its one pattern Go cannot compile (`^(?!_:).+:.+`, a non-blank-node
+  IRI) is matched in code.
+- **S0 changed the mapping in one place.** The design put algorithms, keys and protocols as properties
+  "on the element that uses it". The CBOMs mostly have no such element (QryptoScan's algorithm
+  components stand alone, with only file locations), so each asset is its own `software_Package` with
+  `software_primaryPurpose: other` and a comment naming its asset type. Every CycloneDX field, and
+  every occurrence (`location:line (context)`), is a `cdx:…` property on it.
+- Library → `software_Package` (purpose library, version). Certificate → `software_File`,
+  `contentType: application/pkix-cert`, SHA-256 fingerprint as `verifiedUsing`, expiry as
+  `validUntilTime`. Vulnerability → `security_Vulnerability` (CVE external identifier) and a
+  `hasAssociatedVulnerability` relationship from the affected package.
+- One root package (the subject: an estate, a tenant) `contains` every asset; the `software_Sbom` is
+  typed `analyzed`. The SpdxDocument's `comment` is the lossy notice (`spdx.LossyNotice`).
+- spdxIds: `https://qryptex.ai/spdx/<16 hex of the BOM's hash>/<kind>/<bom-ref>`, unique per document.
+
+### C1: CycloneDX 1.7 (2026-12-10)
+
+- CycloneDX 2.0 re-checked 2026-12-10: still not released (spec repo latest 1.7.2, Sep 2026).
+- `pqc` writes `specVersion` 1.7. The kit's documents needed no other change: the same output is valid
+  against both the 1.6.1 and the 1.7.2 schema.
+- `cdxschema` holds both versions (each compiled alone: the tags ship different `spdx.schema.json`
+  under one `$id`) and validates a document against the version it declares; `ValidateAs` forces one.
+
+### S3: QryptoScan reads SPDX SBOMs (2026-12-10)
+
+- qryptoScan 6c46e74 (release/v0.9.59): `*.spdx.json`, `*.spdx3.json`, told apart by content; 2.3
+  (documentDescribes/DESCRIBES, purl externalRefs, DEPENDS_ON/DEPENDENCY_OF) and 3.x (software_Sbom
+  rootElement, software_packageUrl or a packageUrl externalIdentifier, dependsOn). One graph for all
+  three formats.

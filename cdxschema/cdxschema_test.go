@@ -78,3 +78,23 @@ func TestInvalidDocumentsAreRefused(t *testing.T) {
 		}
 	}
 }
+
+// The kit writes 1.7, and the same document is valid 1.6: CAMP reads both, and a
+// 1.6 document from an older install has the shape a 1.7 one does.
+func TestKitWrites17AndStaysValid16(t *testing.T) {
+	b := pqc.NewBOM(pqc.Tool{Name: "test"}, time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC))
+	a, _ := pqc.Normalise("RSA-2048")
+	b.Components = []pqc.Component{pqc.NewComponent(a, nil)}
+	doc, _ := json.Marshal(b)
+	if b.SpecVersion != "1.7" {
+		t.Fatalf("specVersion %s", b.SpecVersion)
+	}
+	for _, v := range []string{"1.6", "1.7"} {
+		if err := ValidateAs(v, doc); err != nil {
+			t.Errorf("as %s: %v", v, err)
+		}
+	}
+	if ValidateAs("2.0", doc) == nil {
+		t.Error("a version with no embedded schema was accepted")
+	}
+}

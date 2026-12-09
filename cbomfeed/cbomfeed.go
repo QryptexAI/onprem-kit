@@ -15,7 +15,7 @@
 //
 // An administrator registers the source in CAMP and is shown a single-use enrolment
 // token. Redeem exchanges it once for a long-lived credential that names this source
-// and only this source. Push sends a CycloneDX 1.6 document with that credential;
+// and only this source. Push sends a CycloneDX document with that credential;
 // CAMP records it, or records why it refused it, against the source.
 //
 // # Re-issue offer

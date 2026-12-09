@@ -58,9 +58,15 @@ arrangement already used for PKI's `pkg/auth` and `pkg/nodelock`.
   (deny an algorithm or risk class, a minimum key size, a maximum certificate
   lifetime) as table rows, and `Evaluate` over a CBOM. Subjects resolve through
   `pqc`, so "RSA" or "QUANTUM_BROKEN" means the same in every product.
-- **`cdxschema`** — the official CycloneDX 1.6 JSON Schema (from the specification's
-  1.6.1 tag) and `Validate`. **Tests only**: each product validates the CBOM it
-  exports; nothing at runtime depends on it.
+- **`cdxschema`** — the official CycloneDX 1.6 and 1.7 JSON Schemas (tags 1.6.1 and
+  1.7.2) and `Validate`, which checks a document against the version it declares.
+  **Tests only**: each product validates the CBOM it exports; nothing at runtime
+  depends on it. `pqc` writes 1.7; CAMP still reads 1.6 from older installs.
+- **`spdx`** — the CBOM as an SPDX 3.0.1 JSON-LD document, written from the same
+  `pqc.BOM`. **Lossy, and labelled so**: SPDX has no classes for cryptography, so
+  the CycloneDX detail travels as `extension_CdxPropertiesExtension` properties.
+  An export for SPDX-only pipelines, never a format a product reads back.
+- **`spdxschema`** — the official SPDX 3.0.1 JSON Schema and `Validate`. Tests only.
 
 `licence` and `trial` were documented here for some time and are not in this
 repository. The list above is what is actually present.

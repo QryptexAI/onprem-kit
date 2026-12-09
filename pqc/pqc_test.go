@@ -166,7 +166,7 @@ func TestBOMSerialisesAsCycloneDX(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`"bomFormat":"CycloneDX"`, `"specVersion":"1.6"`,
+		`"bomFormat":"CycloneDX"`, `"specVersion":"1.7"`,
 		`"type":"cryptographic-asset"`, `"bom-ref":"crypto/ec/secp256r1"`,
 		`"primitive":"key-agree"`, `"parameterSetIdentifier":"secp256r1"`,
 		`"cryptoFunctions":["keyderive"]`,
