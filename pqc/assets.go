@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Certificates, keys and protocols as CycloneDX 1.6 assets, beside algorithms.
+// Certificates, keys and protocols as CycloneDX assets, beside algorithms.
 //
 // An algorithm component says "RSA-2048 is in use". These say what carries it:
 // the certificate deployed at an address, the key in a KMS, the TLS version an

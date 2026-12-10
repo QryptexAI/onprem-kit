@@ -2,7 +2,8 @@ package pqc
 
 import "time"
 
-// CycloneDX 1.6 cryptographic-asset types, in the subset the two products emit.
+// CycloneDX cryptographic-asset types (written as 1.7; the same shape is valid
+// 1.6, which CAMP still reads from older installs), in the subset the products emit.
 //
 // NO CYCLONEDX LIBRARY. We only produce these documents, and producing one is a
 // struct with JSON tags — a shared kit should not push a dependency onto every
@@ -16,7 +17,7 @@ import "time"
 
 const (
 	bomFormat  = "CycloneDX"
-	specVer    = "1.6"
+	specVer    = "1.7"
 	compCrypto = "cryptographic-asset"
 )
 
@@ -123,7 +124,7 @@ type Occurrence struct {
 	// expiry. Agility belongs HERE and not on the component — "hardcoded but
 	// behind one internal wrapper" describes a call site, not RSA.
 	//
-	// CycloneDX 1.6 makes this field a STRING, so it is written as one; see
+	// CycloneDX 1.6 and 1.7 make this field a STRING, so it is written as one; see
 	// Context.
 	AdditionalContext Context `json:"additionalContext,omitempty"`
 }

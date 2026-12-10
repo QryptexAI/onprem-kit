@@ -8,7 +8,7 @@ import (
 // Context is an occurrence's additional facts: name/value pairs that CycloneDX
 // has no field for.
 //
-// CycloneDX 1.6 types occurrence.additionalContext as a string, so a Context is
+// CycloneDX (1.6 and 1.7) types occurrence.additionalContext as a string, so a Context is
 // written as one, readable by a person reading the document:
 //
 //	agility=HARDCODED; triage=OPEN

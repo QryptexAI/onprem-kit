@@ -14,7 +14,7 @@
 //
 // The vocabulary is not invented here. Risk restates the CHECK constraint that
 // has been on QryptoScan's rule and finding tables since 0003, and Function is
-// CycloneDX 1.6's cryptoFunctions, so the CBOM emits it without translation.
+// CycloneDX's cryptoFunctions (1.6 and 1.7), so the CBOM emits it without translation.
 // Both products adopt these names rather than either owning them.
 package pqc
 
@@ -47,7 +47,7 @@ func (r Risk) Quantum() bool {
 	return r == QuantumBroken || r == QuantumWeakened
 }
 
-// Function is CycloneDX 1.6's cryptoFunctions vocabulary.
+// Function is CycloneDX's cryptoFunctions vocabulary (unchanged in 1.7).
 //
 // Deliberately not a coarse KEY_ESTABLISHMENT/SIGNATURE enum of our own. The
 // CBOM emits these directly, and the coarse answer is always computable from
