@@ -139,3 +139,36 @@ func selfSigned(t *testing.T, k crypto.Signer, alg x509.SignatureAlgorithm) *x50
 	}
 	return c
 }
+
+// A key on its own (a key file's public half) is named exactly as the same key
+// inside a certificate, classical or post-quantum, so the two meet as one component.
+func TestPublicKeyNameMatchesCertificateKeyName(t *testing.T) {
+	for _, f := range []string{"mldsa44.der", "mldsa65.der", "slh-dsa-sha2-128s.der", "p384_mldsa65.der", "ed448.der"} {
+		der, err := os.ReadFile("testdata/certs/" + f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cert, err := x509.ParseCertificate(der)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := PublicKeyName(cert.RawSubjectPublicKeyInfo), CertificateKeyName(cert); got != want {
+			t.Errorf("%s: PublicKeyName %q, CertificateKeyName %q", f, got, want)
+		}
+	}
+	rsaKey, _ := rsa.GenerateKey(rand.Reader, 2048)
+	ecKey, _ := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	edPub, _, _ := ed25519.GenerateKey(rand.Reader)
+	for want, pub := range map[string]any{"RSA-2048": &rsaKey.PublicKey, "ECDSA-384": &ecKey.PublicKey, "Ed25519-256": edPub} {
+		spki, err := x509.MarshalPKIXPublicKey(pub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := PublicKeyName(spki); got != want {
+			t.Errorf("PublicKeyName = %q, want %q", got, want)
+		}
+	}
+	if got := PublicKeyName([]byte("not a key")); got != "" {
+		t.Errorf("garbage named %q", got)
+	}
+}

@@ -75,7 +75,24 @@ var oidNames = map[string]string{
 
 // CertificateKeyName names the certificate's public key.
 func CertificateKeyName(c *x509.Certificate) string {
-	switch k := c.PublicKey.(type) {
+	return keyName(c.PublicKey, c.RawSubjectPublicKeyInfo)
+}
+
+// PublicKeyName names a public key given as DER SubjectPublicKeyInfo (a PEM
+// "PUBLIC KEY" block), exactly as CertificateKeyName names the same key inside a
+// certificate. CAMP uses it for keys found on a host's disk, so a key file and
+// the certificate made from it meet as one component. Empty when spki is not a
+// SubjectPublicKeyInfo at all.
+func PublicKeyName(spki []byte) string {
+	if spkiOID(spki) == "" {
+		return ""
+	}
+	pub, _ := x509.ParsePKIXPublicKey(spki) // nil for keys Go cannot parse: named by OID below
+	return keyName(pub, spki)
+}
+
+func keyName(pub any, spki []byte) string {
+	switch k := pub.(type) {
 	case *rsa.PublicKey:
 		return fmt.Sprintf("RSA-%d", k.N.BitLen())
 	case *ecdsa.PublicKey:
@@ -83,7 +100,7 @@ func CertificateKeyName(c *x509.Certificate) string {
 	case ed25519.PublicKey:
 		return "Ed25519-256"
 	}
-	oid := spkiOID(c.RawSubjectPublicKeyInfo)
+	oid := spkiOID(spki)
 	if n, ok := oidNames[oid]; ok {
 		return n
 	}
