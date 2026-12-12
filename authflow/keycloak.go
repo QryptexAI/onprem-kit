@@ -121,15 +121,21 @@ type kcUser struct {
 // FindUser finds the account someone signs in as — by exact username, then by exact
 // email. Not found is (User{}, false, nil): callers turn that into the same answer
 // as found, so the response never says whether an account exists.
+//
+// max=1 keeps local accounts working while the LDAP server is down: Keycloak looks in
+// its own database first and stops at one match. A search that does reach the directory
+// then fails, so a failed username search still leaves the email one to try.
 func (r Realm) FindUser(ctx context.Context, login string) (User, bool, error) {
 	login = strings.TrimSpace(login)
 	if login == "" {
 		return User{}, false, nil
 	}
+	var failed error
 	for _, q := range []string{"username", "email"} {
-		out, err := r.adminOK(ctx, http.MethodGet, "/users?exact=true&"+q+"="+url.QueryEscape(login), nil)
+		out, err := r.adminOK(ctx, http.MethodGet, "/users?exact=true&max=1&"+q+"="+url.QueryEscape(login), nil)
 		if err != nil {
-			return User{}, false, err
+			failed = err
+			continue
 		}
 		var us []kcUser
 		if err := json.Unmarshal(out, &us); err != nil {
@@ -140,7 +146,7 @@ func (r Realm) FindUser(ctx context.Context, login string) (User, bool, error) {
 			return u, err == nil, err
 		}
 	}
-	return User{}, false, nil
+	return User{}, false, failed
 }
 
 // UserByID loads one user by id.
