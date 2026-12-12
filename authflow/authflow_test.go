@@ -3,6 +3,7 @@ package authflow
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -273,5 +274,38 @@ func TestPasswordFloor_RefusesBeforeAnythingIsSpent(t *testing.T) {
 	_ = realm.SetPassword(ctx, "u", "twelve-chars", false)
 	if calls == 0 {
 		t.Error("a twelve-character password was refused before reaching Keycloak")
+	}
+}
+
+func TestConfirmRecentNeedsASignInFromTheLastFewMinutes(t *testing.T) {
+	var start time.Time
+	status := http.StatusOK
+	kc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/token") {
+			_, _ = w.Write([]byte(`{"access_token":"t","expires_in":60}`))
+			return
+		}
+		w.WriteHeader(status)
+		_, _ = fmt.Fprintf(w, `[{"id":"other","start":%d},{"id":"s1","start":%d}]`, time.Now().UnixMilli(), start.UnixMilli())
+	}))
+	defer kc.Close()
+	c := Caller{Realm: Realm{BaseURL: kc.URL, Name: "r", Token: func(context.Context) (string, error) { return "t", nil }}, UserID: "u1", SessionID: "s1"}
+	ctx := context.Background()
+
+	start = time.Now().Add(-time.Minute)
+	if err := c.ConfirmRecent(ctx); err != nil {
+		t.Errorf("signed in a minute ago: %v", err)
+	}
+	start = time.Now().Add(-ConfirmWindow - time.Second)
+	if err := c.ConfirmRecent(ctx); !errors.Is(err, ErrConfirmRequired) {
+		t.Errorf("signed in too long ago: %v", err)
+	}
+	c.SessionID = "gone"
+	if err := c.ConfirmRecent(ctx); !errors.Is(err, ErrConfirmRequired) {
+		t.Errorf("another session of the same person must not count: %v", err)
+	}
+	status = http.StatusBadGateway
+	if err := c.ConfirmRecent(ctx); err == nil || errors.Is(err, ErrConfirmRequired) {
+		t.Errorf("Keycloak down must be its own error: %v", err)
 	}
 }

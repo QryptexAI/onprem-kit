@@ -121,15 +121,21 @@ type kcUser struct {
 // FindUser finds the account someone signs in as — by exact username, then by exact
 // email. Not found is (User{}, false, nil): callers turn that into the same answer
 // as found, so the response never says whether an account exists.
+//
+// max=1 keeps local accounts working while the LDAP server is down: Keycloak looks in
+// its own database first and stops at one match. A search that does reach the directory
+// then fails, so a failed username search still leaves the email one to try.
 func (r Realm) FindUser(ctx context.Context, login string) (User, bool, error) {
 	login = strings.TrimSpace(login)
 	if login == "" {
 		return User{}, false, nil
 	}
+	var failed error
 	for _, q := range []string{"username", "email"} {
-		out, err := r.adminOK(ctx, http.MethodGet, "/users?exact=true&"+q+"="+url.QueryEscape(login), nil)
+		out, err := r.adminOK(ctx, http.MethodGet, "/users?exact=true&max=1&"+q+"="+url.QueryEscape(login), nil)
 		if err != nil {
-			return User{}, false, err
+			failed = err
+			continue
 		}
 		var us []kcUser
 		if err := json.Unmarshal(out, &us); err != nil {
@@ -140,7 +146,7 @@ func (r Realm) FindUser(ctx context.Context, login string) (User, bool, error) {
 			return u, err == nil, err
 		}
 	}
-	return User{}, false, nil
+	return User{}, false, failed
 }
 
 // UserByID loads one user by id.
@@ -272,14 +278,8 @@ func (r Realm) SignOutOthers(ctx context.Context, id, keep string) error {
 	if keep == "" {
 		return r.SignOutEverywhere(ctx, id)
 	}
-	out, err := r.adminOK(ctx, http.MethodGet, "/users/"+url.PathEscape(id)+"/sessions", nil)
+	sessions, err := r.sessions(ctx, id)
 	if err != nil {
-		return err
-	}
-	var sessions []struct {
-		ID string `json:"id"`
-	}
-	if err := json.Unmarshal(out, &sessions); err != nil {
 		return err
 	}
 	for _, s := range sessions {
@@ -291,6 +291,35 @@ func (r Realm) SignOutOthers(ctx context.Context, id, keep string) error {
 		}
 	}
 	return nil
+}
+
+type kcSession struct {
+	ID    string `json:"id"`
+	Start int64  `json:"start"` // milliseconds
+}
+
+func (r Realm) sessions(ctx context.Context, id string) ([]kcSession, error) {
+	out, err := r.adminOK(ctx, http.MethodGet, "/users/"+url.PathEscape(id)+"/sessions", nil)
+	if err != nil {
+		return nil, err
+	}
+	var s []kcSession
+	return s, json.Unmarshal(out, &s)
+}
+
+// SessionStart is when session sid of user id signed in. ok is false when the
+// user has no such session.
+func (r Realm) SessionStart(ctx context.Context, id, sid string) (start time.Time, ok bool, err error) {
+	sessions, err := r.sessions(ctx, id)
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	for _, s := range sessions {
+		if s.ID == sid {
+			return time.UnixMilli(s.Start), true, nil
+		}
+	}
+	return time.Time{}, false, nil
 }
 
 type kcCredential struct {
