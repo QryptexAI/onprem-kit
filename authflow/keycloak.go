@@ -272,14 +272,8 @@ func (r Realm) SignOutOthers(ctx context.Context, id, keep string) error {
 	if keep == "" {
 		return r.SignOutEverywhere(ctx, id)
 	}
-	out, err := r.adminOK(ctx, http.MethodGet, "/users/"+url.PathEscape(id)+"/sessions", nil)
+	sessions, err := r.sessions(ctx, id)
 	if err != nil {
-		return err
-	}
-	var sessions []struct {
-		ID string `json:"id"`
-	}
-	if err := json.Unmarshal(out, &sessions); err != nil {
 		return err
 	}
 	for _, s := range sessions {
@@ -291,6 +285,35 @@ func (r Realm) SignOutOthers(ctx context.Context, id, keep string) error {
 		}
 	}
 	return nil
+}
+
+type kcSession struct {
+	ID    string `json:"id"`
+	Start int64  `json:"start"` // milliseconds
+}
+
+func (r Realm) sessions(ctx context.Context, id string) ([]kcSession, error) {
+	out, err := r.adminOK(ctx, http.MethodGet, "/users/"+url.PathEscape(id)+"/sessions", nil)
+	if err != nil {
+		return nil, err
+	}
+	var s []kcSession
+	return s, json.Unmarshal(out, &s)
+}
+
+// SessionStart is when session sid of user id signed in. ok is false when the
+// user has no such session.
+func (r Realm) SessionStart(ctx context.Context, id, sid string) (start time.Time, ok bool, err error) {
+	sessions, err := r.sessions(ctx, id)
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	for _, s := range sessions {
+		if s.ID == sid {
+			return time.UnixMilli(s.Start), true, nil
+		}
+	}
+	return time.Time{}, false, nil
 }
 
 type kcCredential struct {

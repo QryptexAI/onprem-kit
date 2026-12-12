@@ -216,6 +216,28 @@ type Caller struct {
 	SessionID string // the token's "sid" claim: the session the request came from
 }
 
+// ConfirmWindow is how recently someone must have signed in to change a stored
+// secret. portal-kit's unlock lasts as long.
+const ConfirmWindow = 5 * time.Minute
+
+// ErrConfirmRequired means the caller signed in too long ago for what they asked.
+var ErrConfirmRequired = errors.New("confirm it's you: unlock these settings with your password")
+
+// ConfirmRecent returns nil if the caller signed in within ConfirmWindow, and
+// ErrConfirmRequired if not. It guards a change to a secret that is already
+// stored, or a send that would use it somewhere new: an open session could be a
+// laptop left unlocked. Refreshing a token does not count as signing in.
+func (c Caller) ConfirmRecent(ctx context.Context) error {
+	start, ok, err := c.Realm.SessionStart(ctx, c.UserID, c.SessionID)
+	if err != nil {
+		return err
+	}
+	if !ok || time.Since(start) > ConfirmWindow {
+		return ErrConfirmRequired
+	}
+	return nil
+}
+
 // ChangePassword is flow B: signed in, they change their own password. The current
 // password (and code) are checked the way sign-in checks them, then every OTHER
 // session is signed out; the one they made the change from carries on.
