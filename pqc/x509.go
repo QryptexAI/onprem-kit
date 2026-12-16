@@ -65,6 +65,10 @@ var oidNames = map[string]string{
 	"1.3.6.1.5.5.7.6.52": "MLDSA87-RSA3072-PSS-SHA512",
 	"1.3.6.1.5.5.7.6.53": "MLDSA87-RSA4096-PSS-SHA512",
 	"1.3.6.1.5.5.7.6.54": "MLDSA87-ECDSA-P521-SHA512",
+	// FN-DSA (Falcon) under oqs-provider's identifiers: FIPS 206 has no final
+	// OIDs yet. PKI issues these as a preview.
+	"1.3.9999.3.11": "FN-DSA-512",
+	"1.3.9999.3.14": "FN-DSA-1024",
 	// oqs-provider's experimental arc: PKI's composites before RFC 10073.
 	"1.3.9999.7.5": "p256_mldsa44",
 	"1.3.9999.7.7": "p384_mldsa65",

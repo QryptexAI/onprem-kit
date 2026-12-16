@@ -134,7 +134,7 @@ var primitives = map[Family]string{
 	FamilyRSA: "pke", FamilyEC: "key-agree", FamilyDH: "key-agree",
 	FamilyDSA: "signature", FamilyMQV: "key-agree",
 	FamilyMLKEM: "kem", FamilyHybridKEM: "kem", FamilyHybridSig: "signature",
-	FamilyMLDSA: "signature", FamilySLHDSA: "signature",
+	FamilyMLDSA: "signature", FamilySLHDSA: "signature", FamilyFNDSA: "signature",
 	FamilyAES: "block-cipher", FamilyLegacySym: "block-cipher",
 	FamilySHA1: "hash", FamilySHA2: "hash", FamilyMD5: "hash",
 	FamilyPRNG: "drbg", FamilyChaCha20: "ae", FamilyHMAC: "mac",

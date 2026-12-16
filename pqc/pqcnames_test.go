@@ -14,6 +14,8 @@ func TestNormalise_TheStandardsOwnSpellings(t *testing.T) {
 		"ML-DSA":             FamilyMLDSA,
 		"SLH-DSA-SHA2-128s":  FamilySLHDSA,
 		"SLH-DSA-SHAKE-256f": FamilySLHDSA,
+		"FN-DSA-512":         FamilyFNDSA,
+		"falcon1024":         FamilyFNDSA,
 	}
 	for name, want := range cases {
 		a, ok := Normalise(name)
