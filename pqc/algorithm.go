@@ -19,6 +19,9 @@ const (
 	FamilyMLKEM  Family = "ml-kem"
 	FamilyMLDSA  Family = "ml-dsa"
 	FamilySLHDSA Family = "slh-dsa"
+	// FamilyFNDSA is FN-DSA (Falcon), FIPS 206 — still a draft. PKI issues it as
+	// a preview under the OQS identifiers until the final ones exist.
+	FamilyFNDSA Family = "fn-dsa"
 	// FamilyHybridKEM is a classical exchange combined with a PQC KEM. Every
 	// post-quantum group deployed in practice today is one of these.
 	FamilyHybridKEM Family = "hybrid-kem"
@@ -107,6 +110,8 @@ var profiles = map[Family]Profile{
 		"", []string{"FIPS 204"}, true},
 	FamilySLHDSA: {FamilySLHDSA, PQCReady, []Function{KeyGen, Sign, Verify},
 		"", []string{"FIPS 205"}, true},
+	FamilyFNDSA: {FamilyFNDSA, PQCReady, []Function{KeyGen, Sign, Verify},
+		"", []string{"FIPS 206 (draft)"}, true},
 	// A hybrid is no weaker than its classical half even if the KEM is later
 	// broken, which is the whole argument for deploying one — App. A §3.
 	FamilyHybridKEM: {FamilyHybridKEM, PQCReady, []Function{KeyGen, Encapsulate, Decapsulate},
@@ -301,6 +306,17 @@ var native = map[string]Algorithm{
 	"slh-dsa-shake-192f": {Family: FamilySLHDSA, Parameter: "slhdsashake192f"},
 	"slh-dsa-shake-256s": {Family: FamilySLHDSA, Parameter: "slhdsashake256s"},
 	"slh-dsa-shake-256f": {Family: FamilySLHDSA, Parameter: "slhdsashake256f"},
+
+	// FN-DSA (FIPS 206, draft), and Falcon, its name before NIST's, as
+	// oqs-provider and liboqs spell it. Same parameter sets, so the same component.
+	"fn-dsa":      {Family: FamilyFNDSA},
+	"fn-dsa-512":  {Family: FamilyFNDSA, Parameter: "fndsa512"},
+	"fn-dsa-1024": {Family: FamilyFNDSA, Parameter: "fndsa1024"},
+	"falcon":      {Family: FamilyFNDSA},
+	"falcon512":   {Family: FamilyFNDSA, Parameter: "fndsa512"},
+	"falcon-512":  {Family: FamilyFNDSA, Parameter: "fndsa512"},
+	"falcon1024":  {Family: FamilyFNDSA, Parameter: "fndsa1024"},
+	"falcon-1024": {Family: FamilyFNDSA, Parameter: "fndsa1024"},
 
 	// Composite signatures, RFC 10073: the algorithm names without "id-".
 	"mldsa44-rsa2048-pss-sha256":           {Family: FamilyHybridSig, Parameter: "mldsa44rsa2048psssha256"},
