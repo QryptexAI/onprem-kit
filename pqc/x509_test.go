@@ -25,15 +25,18 @@ func TestCertificateNamesFromOID(t *testing.T) {
 		file, key string
 		family    Family
 		ref       string
+		sig       string // signature algorithm when it differs from the key's
 	}{
-		{"mldsa44.der", "ML-DSA-44", FamilyMLDSA, "crypto/ml-dsa/mldsa44"},
-		{"mldsa65.der", "ML-DSA-65", FamilyMLDSA, "crypto/ml-dsa/mldsa65"},
-		{"mldsa87.der", "ML-DSA-87", FamilyMLDSA, "crypto/ml-dsa/mldsa87"},
-		{"slh-dsa-sha2-128s.der", "SLH-DSA-SHA2-128s", FamilySLHDSA, "crypto/slh-dsa/slhdsasha2128s"},
-		{"p256_mldsa44.der", "p256_mldsa44", FamilyHybridSig, "crypto/hybrid-sig/p256mldsa44"},
-		{"p384_mldsa65.der", "p384_mldsa65", FamilyHybridSig, "crypto/hybrid-sig/p384mldsa65"},
-		{"p521_mldsa87.der", "p521_mldsa87", FamilyHybridSig, "crypto/hybrid-sig/p521mldsa87"},
-		{"ed448.der", "Ed448", FamilyEC, "crypto/ec/ed448"},
+		{"mldsa44.der", "ML-DSA-44", FamilyMLDSA, "crypto/ml-dsa/mldsa44", ""},
+		{"mldsa65.der", "ML-DSA-65", FamilyMLDSA, "crypto/ml-dsa/mldsa65", ""},
+		{"mldsa87.der", "ML-DSA-87", FamilyMLDSA, "crypto/ml-dsa/mldsa87", ""},
+		{"slh-dsa-sha2-128s.der", "SLH-DSA-SHA2-128s", FamilySLHDSA, "crypto/slh-dsa/slhdsasha2128s", ""},
+		{"p256_mldsa44.der", "p256_mldsa44", FamilyHybridSig, "crypto/hybrid-sig/p256mldsa44", ""},
+		{"p384_mldsa65.der", "p384_mldsa65", FamilyHybridSig, "crypto/hybrid-sig/p384mldsa65", ""},
+		{"p521_mldsa87.der", "p521_mldsa87", FamilyHybridSig, "crypto/hybrid-sig/p521mldsa87", ""},
+		{"ed448.der", "Ed448", FamilyEC, "crypto/ec/ed448", ""},
+		// A KEM key cannot sign: this one is signed by an ECDSA CA.
+		{"mlkem768.der", "ML-KEM-768", FamilyMLKEM, "crypto/ml-kem/mlkem768", "SHA-256"},
 	}
 	for _, c := range cases {
 		der, err := os.ReadFile("testdata/certs/" + c.file)
@@ -48,8 +51,12 @@ func TestCertificateNamesFromOID(t *testing.T) {
 			t.Errorf("%s: key %q, want %q", c.file, got, c.key)
 		}
 		// Self-signed: the signature is the same algorithm as the key.
-		if got := CertificateSignatureNames(cert); !reflect.DeepEqual(got, []string{c.key}) {
-			t.Errorf("%s: signature %q, want [%q]", c.file, got, c.key)
+		wantSig := c.key
+		if c.sig != "" {
+			wantSig = c.sig
+		}
+		if got := CertificateSignatureNames(cert); !reflect.DeepEqual(got, []string{wantSig}) {
+			t.Errorf("%s: signature %q, want [%q]", c.file, got, wantSig)
 		}
 		a, _ := Normalise(c.key)
 		if a.Family != c.family || BOMRef(a) != c.ref {
@@ -143,7 +150,7 @@ func selfSigned(t *testing.T, k crypto.Signer, alg x509.SignatureAlgorithm) *x50
 // A key on its own (a key file's public half) is named exactly as the same key
 // inside a certificate, classical or post-quantum, so the two meet as one component.
 func TestPublicKeyNameMatchesCertificateKeyName(t *testing.T) {
-	for _, f := range []string{"mldsa44.der", "mldsa65.der", "slh-dsa-sha2-128s.der", "p384_mldsa65.der", "ed448.der"} {
+	for _, f := range []string{"mldsa44.der", "mldsa65.der", "slh-dsa-sha2-128s.der", "p384_mldsa65.der", "ed448.der", "mlkem768.der"} {
 		der, err := os.ReadFile("testdata/certs/" + f)
 		if err != nil {
 			t.Fatal(err)

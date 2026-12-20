@@ -73,8 +73,13 @@ var oidNames = map[string]string{
 	"1.3.9999.7.5": "p256_mldsa44",
 	"1.3.9999.7.7": "p384_mldsa65",
 	"1.3.9999.7.8": "p521_mldsa87",
-	"1.3.101.112":  "Ed25519",
-	"1.3.101.113":  "Ed448",
+	// ML-KEM certificates (RFC 9935): a key-establishment key, issued through
+	// CMP's encrypted-certificate path because it cannot sign its own request.
+	"2.16.840.1.101.3.4.4.1": "ML-KEM-512",
+	"2.16.840.1.101.3.4.4.2": "ML-KEM-768",
+	"2.16.840.1.101.3.4.4.3": "ML-KEM-1024",
+	"1.3.101.112":            "Ed25519",
+	"1.3.101.113":            "Ed448",
 }
 
 // CertificateKeyName names the certificate's public key.
