@@ -125,6 +125,20 @@ func TestOpenAIUsesMaxCompletionTokens(t *testing.T) {
 	}
 }
 
+// A request that names no reply length gets DefaultMaxTokens, never 0.
+func TestMissingMaxTokensGetsTheDefault(t *testing.T) {
+	var body map[string]any
+	srv := chatServer(t, "ok", 3, &body)
+	defer srv.Close()
+	cl, _ := New(Config{Provider: SelfHosted, BaseURL: srv.URL})
+	if _, err := cl.Complete(context.Background(), Request{User: "hi"}); err != nil {
+		t.Fatal(err)
+	}
+	if body["max_tokens"] != float64(DefaultMaxTokens) {
+		t.Errorf("max_tokens = %v", body["max_tokens"])
+	}
+}
+
 // A schema is enforced where the server can (response_format), always stated in
 // the instructions, and the reply is checked and unwrapped to bare JSON.
 func TestSchemaReplyIsCheckedAndUnwrapped(t *testing.T) {

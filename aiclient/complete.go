@@ -18,7 +18,9 @@ type Request struct {
 	// Sent in each provider's own system slot, not glued onto the user text.
 	System string
 	User   string
-	// MaxTokens caps the reply.
+	// MaxTokens caps the reply. Zero means DefaultMaxTokens: sent as is, 0 is
+	// refused by Anthropic and read by some OpenAI-compatible servers as "reply
+	// with nothing".
 	MaxTokens int
 	// Schema, when set, asks for a JSON reply matching it. Servers that can
 	// enforce a schema (OpenAI, Ollama, vLLM) are given it; every provider also
@@ -26,6 +28,9 @@ type Request struct {
 	// enforcement is not universal. Response.Text is then checked to be JSON.
 	Schema map[string]any
 }
+
+// DefaultMaxTokens caps a reply when the request does not say.
+const DefaultMaxTokens = 1024
 
 // Response is the text and what it cost.
 //
@@ -44,6 +49,9 @@ type Response struct {
 // them together is what makes the differences obvious, particularly that
 // Anthropic authenticates with x-api-key and the others with a bearer token.
 func (c *Client) Complete(ctx context.Context, r Request) (*Response, error) {
+	if r.MaxTokens <= 0 {
+		r.MaxTokens = DefaultMaxTokens
+	}
 	system := r.System
 	if r.Schema != nil {
 		s, err := json.Marshal(r.Schema)
