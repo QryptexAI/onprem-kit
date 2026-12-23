@@ -16,6 +16,12 @@ arrangement already used for PKI's `pkg/auth` and `pkg/nodelock`.
 - **`backupdest`** — where a backup is written, and the credential handling that
   goes with it. `Redacted()` MASKS rather than removes, which is right for a log
   line and wrong for anything a form round-trips; see the products' own notes.
+- **`aiclient`** — reaches the language model behind the advisory AI features
+  (QryptoScan's fix suggestions, CAMP's AI analytics): Anthropic, OpenAI or Gemini
+  with the customer's own key, or their own OpenAI-compatible server (Ollama,
+  vLLM). Reports token use, enforces a JSON reply when asked, and refuses or
+  reports input a self-hosted server would silently cut. Prompts and what may be
+  sent stay with each product.
 - **`serviceurl`** — the configured public URL, and the port arithmetic around it.
 - **`hostmatch`** — the hostname questions: does this licence name the address we
   are served on, and does this certificate cover it (RFC 6125, wildcards
