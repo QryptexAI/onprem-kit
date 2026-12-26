@@ -86,7 +86,7 @@ var (
 	ErrNotBundle   = errors.New("not a .qxbundle file")
 	ErrBadSigner   = errors.New("the bundle is not signed by this source's enrolled key")
 	ErrReplay      = errors.New("this bundle, or a newer one from the same source, was already imported")
-	ErrNotForUs    = errors.New("the bundle was encrypted for a different central CAMP")
+	ErrNotForUs    = errors.New("the bundle was encrypted for a different central server")
 	ErrTooLarge    = errors.New("the bundle's payload is larger than an import may be")
 	ErrWrongSource = errors.New("the bundle names a different source")
 )
@@ -191,7 +191,7 @@ func (i Invitation) Fingerprint() string { return Fingerprint(i.RecipientKey) }
 func ParseInvitation(b []byte) (Invitation, error) {
 	var i Invitation
 	if err := json.Unmarshal(b, &i); err != nil || i.Kind != kindInvitation {
-		return i, errors.New("not an invitation from a central CAMP")
+		return i, errors.New("not an invitation from a central server")
 	}
 	if i.Format != Format {
 		return i, fmt.Errorf("invitation format %d: this install reads format %d", i.Format, Format)
@@ -354,7 +354,7 @@ func split(bundle []byte) (parts, Header, error) {
 		return p, h, ErrNotBundle
 	}
 	if h.Format != Format {
-		return p, h, fmt.Errorf("bundle format %d: this CAMP reads format %d", h.Format, Format)
+		return p, h, fmt.Errorf("bundle format %d: this server reads format %d", h.Format, Format)
 	}
 	return p, h, nil
 }

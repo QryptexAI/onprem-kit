@@ -119,7 +119,7 @@ func TestUntrustedCertificateIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := c.Redeem(context.Background(), "tok"); err == nil || !strings.Contains(err.Error(), "could not reach CAMP") {
+	if _, _, err := c.Redeem(context.Background(), "tok"); err == nil || !strings.Contains(err.Error(), "could not reach the inventory server") {
 		t.Fatalf("Redeem against an untrusted certificate: %v", err)
 	}
 	if _, err := New(srv.URL, "not a certificate"); err == nil {
