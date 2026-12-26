@@ -54,9 +54,9 @@ type Error struct {
 
 func (e *Error) Error() string {
 	if e.Code != "" {
-		return fmt.Sprintf("CAMP refused it (%d %s): %s", e.Status, e.Code, e.Message)
+		return fmt.Sprintf("the inventory server refused it (%d %s): %s", e.Status, e.Code, e.Message)
 	}
-	return fmt.Sprintf("CAMP refused it (%d): %s", e.Status, e.Message)
+	return fmt.Sprintf("the inventory server refused it (%d): %s", e.Status, e.Message)
 }
 
 // Unauthorised reports whether CAMP no longer accepts the credential, which means
@@ -116,13 +116,13 @@ func New(campURL, caPEM string) (*Client, error) {
 func Address(raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Host == "" {
-		return "", errors.New("CAMP's address must be a URL such as https://camp.example.com")
+		return "", errors.New("the inventory server's address must be a URL such as https://inventory.example.com")
 	}
 	if u.Scheme != "https" {
-		return "", errors.New("CAMP's address must start with https://: the credential is never sent unencrypted")
+		return "", errors.New("the inventory server's address must start with https://: the credential is never sent unencrypted")
 	}
 	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return "", errors.New("CAMP's address must be just the scheme, host and port")
+		return "", errors.New("the inventory server's address must be just the scheme, host and port")
 	}
 	return "https://" + u.Host + strings.TrimRight(u.Path, "/"), nil
 }
@@ -138,7 +138,7 @@ func (c *Client) Redeem(ctx context.Context, token string) (credential, feedID s
 		return "", "", err
 	}
 	if out.Credential == "" {
-		return "", "", errors.New("CAMP returned no credential")
+		return "", "", errors.New("the inventory server returned no credential")
 	}
 	return out.Credential, out.FeedID, nil
 }
@@ -196,7 +196,7 @@ func (c *Client) push(ctx context.Context, credential string, doc []byte, offer 
 	}
 	if len(doc) > MaxDocumentBytes {
 		return &Error{Status: http.StatusRequestEntityTooLarge, Code: "DOCUMENT_REFUSED",
-			Message: fmt.Sprintf("the document is %d MB, over CAMP's 25 MB limit", len(doc)>>20)}
+			Message: fmt.Sprintf("the document is %d MB, over the inventory server's 25 MB limit", len(doc)>>20)}
 	}
 	var last error
 	for attempt := 1; attempt <= 3; attempt++ {
@@ -230,7 +230,7 @@ func (c *Client) do(ctx context.Context, path, credential, contentType string, b
 	}
 	res, err := c.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("could not reach CAMP: %w", err)
+		return fmt.Errorf("could not reach the inventory server: %w", err)
 	}
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
@@ -253,7 +253,7 @@ func (c *Client) do(ctx context.Context, path, credential, contentType string, b
 	}
 	if out != nil {
 		if err := json.Unmarshal(raw, out); err != nil {
-			return fmt.Errorf("CAMP's answer could not be read: %w", err)
+			return fmt.Errorf("the inventory server's answer could not be read: %w", err)
 		}
 	}
 	return nil
